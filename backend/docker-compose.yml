@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: iqraa_backend
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    environment:
+      - APP_ENV=development
+      - APP_DEBUG=true
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_NAME=iqraa_medical
+      - DB_USER=iqraa_user
+      - DB_PASSWORD=iqraa_secret
+      - JWT_SECRET=IQRAA_SUPER_SECURE_JWT_SECRET_KEY_2026_PRODUCTION_GRADE
+      - FRONTEND_URL=http://localhost:5173
+    volumes:
+      - .:/var/www/html
+      - storage_data:/var/www/html/storage
+      - logs_data:/var/www/html/logs
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.0
+    container_name: iqraa_db
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root_secret_password
+      MYSQL_DATABASE: iqraa_medical
+      MYSQL_USER: iqraa_user
+      MYSQL_PASSWORD: iqraa_secret
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+      - ./database/seeds.sql:/docker-entrypoint-initdb.d/02_seeds.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      timeout: 10s
+      retries: 5
+
+volumes:
+  db_data:
+  storage_data:
+  logs_data:
